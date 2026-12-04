@@ -183,7 +183,7 @@ function el(tag, attrs, ...kids){
 let base, osm;
 try {
   if (!window.L) throw new Error('Leaflet fehlt');
-  [base, osm] = await Promise.all(['map.json','places.json'].map(async f => {
+  [base, osm] = await Promise.all(['map.json?v=2','places.json?v=2'].map(async f => {
     const r = await fetch(f); if (!r.ok) throw new Error(f); return r.json();
   }));
 } catch (e) {
@@ -194,7 +194,7 @@ try {
 
 /* ---------- state ---------- */
 let records = {};                 // id -> {status, rating, date, note, ...custom place fields}
-let settings = {cats:['restaurant','bar','cafe','eis'], side:false};
+let settings = {cats:['restaurant','bar','cafe','imbiss','eis'], side:false, v:2};
 let filter = 'all', query = '', selected = null, adding = null, ready = false;
 let store = null;
 
@@ -225,7 +225,7 @@ function applyDocs(docs){
   const next = {};
   for (const [id, data] of docs){
     if (id === '_settings'){
-      settings = {cats:Array.isArray(data.cats) ? data.cats.filter(c => CATS[c]) : settings.cats, side:!!data.side};
+      settings = {cats:data.v === 2 && Array.isArray(data.cats) ? data.cats.filter(c => CATS[c]) : settings.cats, side:!!data.side, v:2};
     } else next[id] = {...data};
   }
   // keep local changes that are still on their way to the server
@@ -534,7 +534,7 @@ function importBackup(text){
   if (!entries.length) throw new Error('empty');
   for (const [id, v] of entries){
     if (id === '_settings'){
-      if (Array.isArray(v.cats)) settings = {cats:v.cats.filter(c => CATS[c]), side:!!v.side};
+      if (v.v === 2 && Array.isArray(v.cats)) settings = {cats:v.cats.filter(c => CATS[c]), side:!!v.side, v:2};
     } else {
       const r = {...v};
       if (![1,2,3,4,5].includes(r.rating)) delete r.rating;
